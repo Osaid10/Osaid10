@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osaid Khan Afridi · Contribution skyline</title>
+<meta name="description" content="A year of GitHub contributions, built as an interactive 3D city.">
+<meta name="theme-color" content="#0D1117">
+<style>
+  :root {
+    --bg: #0D1117; --text: #E6EDF3; --muted: #8B949E; --accent: #00E5FF; --border: #21262D;
+    --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+  canvas { display: block; touch-action: none; cursor: grab; }
+  canvas.hot { cursor: pointer; }
+  canvas:active { cursor: grabbing; }
+
+  .hud { position: fixed; top: 30px; left: 34px; pointer-events: none; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .22em;
+             color: var(--accent); border-left: 3px solid var(--accent); padding-left: 11px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: .02em; margin: 14px 0 20px; }
+  .stats { display: grid; grid-template-columns: repeat(2, auto); gap: 16px 36px; width: max-content; }
+  .stat b { display: block; font-family: var(--mono); font-size: 24px; font-weight: 700; }
+  .stat span { font-size: 10px; font-weight: 600; letter-spacing: .09em; color: var(--muted); text-transform: uppercase; }
+
+  .back { position: fixed; top: 30px; right: 34px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+          text-decoration: none; border: 1px solid var(--border); padding: 8px 15px; border-radius: 999px;
+          background: rgba(13,17,23,.6); backdrop-filter: blur(6px); transition: color .15s, border-color .15s; }
+  .back:hover { color: var(--accent); border-color: var(--accent); }
+
+  .hint { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); font-family: var(--mono);
+          font-size: 11.5px; color: var(--muted); letter-spacing: .04em; white-space: nowrap; pointer-events: none; }
+  .hint i { color: var(--accent); font-style: normal; }
+
+  .tip { position: fixed; left: 0; top: 0; pointer-events: none; padding: 9px 13px; border-radius: 10px;
+         background: rgba(13,17,23,.88); border: 1px solid rgba(0,229,255,.35);
+         box-shadow: 0 0 26px rgba(0,229,255,.18); font-size: 12px; opacity: 0; transition: opacity .12s;
+         backdrop-filter: blur(6px); white-space: nowrap; }
+  .tip b { display: block; font-family: var(--mono); font-size: 18px; color: var(--accent); }
+  .tip span { color: var(--muted); }
+
+  .fallback { display: none; position: fixed; inset: 0; place-items: center; padding: 24px; }
+  .fallback img { width: min(1000px, 100%); }
+  body.no-gl .fallback { display: grid; }
+  body.no-gl .hint { display: none; }
+
+  @media (max-width: 640px) {
+    .hud { top: 18px; left: 18px; } h1 { font-size: 20px; margin-bottom: 14px; }
+    .stat b { font-size: 19px; } .stats { gap: 12px 26px; }
+    .back { top: 18px; right: 18px; padding: 6px 12px; }
+    .hint { font-size: 10px; bottom: 18px; }
+  }
+</style>
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+</script>
+</head>
+<body>
+  <div class="hud">
+    <div class="eyebrow">CONTRIBUTION SKYLINE</div>
+    <h1>Osaid Khan Afridi</h1>
+    <div class="stats">
+      <div class="stat"><b id="s-total">–</b><span>contributions</span></div>
+      <div class="stat"><b id="s-active">–</b><span>active days</span></div>
+      <div class="stat"><b id="s-longest">–</b><span>longest streak</span></div>
+      <div class="stat"><b id="s-best">–</b><span>busiest day</span></div>
+    </div>
+  </div>
+  <a class="back" href="https://github.com/Osaid10">← github.com/Osaid10</a>
+  <div class="hint" id="hint">drag to <i>orbit</i> · scroll to <i>zoom</i> · hover a <i>tower</i> · click to send a <i>shockwave</i></div>
+  <div class="tip" id="tip"><b id="tip-n"></b><span id="tip-d"></span></div>
+  <div class="fallback"><img alt="Contribution skyline" src="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-dark.svg"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const LEVELS = ['#0B4F63', '#0A7F99', '#08B4D1', '#00E5FF'];
+const FLOOR = '#161E29';
+const FLASH = new THREE.Color('#C8FAFF');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(hover: none)').matches;
+if (touch) document.getElementById('hint').innerHTML =
+  'drag to <i>orbit</i> · pinch to <i>zoom</i> · tap a <i>tower</i>';
+
+const data = window.__SKYLINE__ ?? await (await fetch('contributions.json', { cache: 'no-cache' })).json();
+
+// ---------------------------------------------------------------- HUD
+const fmtDay = (iso, long) => new Date(iso + 'T00:00:00').toLocaleDateString('en-US',
+  long ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
+document.getElementById('s-total').textContent = data.total.toLocaleString();
+document.getElementById('s-active').textContent = data.active;
+document.getElementById('s-longest').textContent = data.longest + 'd';
+document.getElementById('s-best').textContent = `${fmtDay(data.best.date)} · ${data.best.count}`;
+
+// ---------------------------------------------------------------- scene
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch { document.body.classList.add('no-gl'); throw new Error('no WebGL'); }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0D1117');
+scene.fog = new THREE.Fog('#0D1117', 60, 140);
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 400);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, {
+  enableDamping: true, dampingFactor: 0.06, enablePan: false,
+  minDistance: 14, maxDistance: 120, minPolarAngle: 0.12, maxPolarAngle: Math.PI * 0.47,
+  autoRotate: !calm, autoRotateSpeed: 0.35,
+});
+controls.target.set(0, 1.2, 0);
+
+scene.add(new THREE.HemisphereLight('#7FDBFF', '#05080D', 0.95));
+const key = new THREE.DirectionalLight('#ffffff', 1.5); key.position.set(-20, 32, 26); scene.add(key);
+const rim = new THREE.DirectionalLight('#00E5FF', 0.9); rim.position.set(26, 12, -30); scene.add(rim);
+
+const W = data.weeks.length, D = 7;
+
+// ground, grid and a lit plinth under the city
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500),
+  new THREE.MeshStandardMaterial({ color: '#0A0F15', roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; scene.add(ground);
+const grid = new THREE.GridHelper(200, 200, '#123039', '#0E1820');
+grid.position.set(0.5, -0.19, 0.5); scene.add(grid);
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + 1.4, 0.2, D + 1.4),
+  new THREE.MeshStandardMaterial({ color: '#0F1621', roughness: 0.6, metalness: 0.3 }));
+plinth.position.y = -0.1; scene.add(plinth);
+const rimLine = new THREE.LineSegments(new THREE.EdgesGeometry(plinth.geometry),
+  new THREE.LineBasicMaterial({ color: '#00E5FF', transparent: true, opacity: 0.35 }));
+rimLine.position.copy(plinth.position); scene.add(rimLine);
+
+// ---------------------------------------------------------------- the city
+const box = new THREE.BoxGeometry(0.78, 1, 0.78); box.translate(0, 0.5, 0);
+const peak = Math.max(1, data.best.count);
+const cells = [];
+data.weeks.forEach((week, w) => week.forEach(([date, wd, count, lvl]) => {
+  const active = count > 0;
+  const base = new THREE.Color(active ? LEVELS[Math.max(lvl, 1) - 1] : FLOOR);
+  const emi = active ? 0.18 + lvl * 0.06 : 0.03;
+  const mat = new THREE.MeshStandardMaterial({ color: base, emissive: base.clone(), emissiveIntensity: emi,
+                                               roughness: 0.35, metalness: 0.25 });
+  const mesh = new THREE.Mesh(box, mat);
+  const x = w - (W - 1) / 2, z = wd - (D - 1) / 2;
+  mesh.position.set(x, 0, z);
+  mesh.scale.set(1, 0.001, 1);
+  mesh.userData.i = cells.length;
+  scene.add(mesh);
+  cells.push({ mesh, mat, base, emi, x, z, w, date, count, active,
+               h: active ? 0.35 + Math.sqrt(count / peak) * 5.6 : 0.06,
+               delay: calm ? 0 : 0.25 + (w + wd * 1.5) * 0.024, hover: 0 });
+}));
+const meshes = cells.map(c => c.mesh);
+
+// month labels along the front edge
+function label(text) {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48;
+  const g = cv.getContext('2d');
+  g.font = '600 26px ui-monospace, Menlo, Consolas, monospace';
+  g.fillStyle = '#8B949E'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 64, 24);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  sp.scale.set(2.2, 0.82, 1);
+  return sp;
+}
+data.weeks.forEach((week, w) => {
+  const [date, wd] = week[0];
+  const day = +date.slice(8, 10);
+  if (w > 0 && wd === 0 && day <= 7) {
+    const sp = label(new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short' }).toUpperCase());
+    sp.position.set(w - (W - 1) / 2, 0.25, D / 2 + 1.6);
+    scene.add(sp);
+  }
+});
+
+// drifting motes
+const N = 420, motes = new Float32Array(N * 3);
+for (let i = 0; i < N; i++) {
+  motes[i * 3] = (Math.random() - 0.5) * (W + 30);
+  motes[i * 3 + 1] = Math.random() * 14;
+  motes[i * 3 + 2] = (Math.random() - 0.5) * 34;
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motes, 3));
+const moteCloud = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+  color: '#00E5FF', size: 0.09, transparent: true, opacity: 0.55, depthWrite: false,
+  blending: THREE.AdditiveBlending }));
+scene.add(moteCloud);
+
+// ---------------------------------------------------------------- post
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 0.42);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+function frameCamera() {
+  const hfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+  const dist = THREE.MathUtils.clamp((W / 2 + 2) / Math.tan(hfov / 2) * 1.2, 26, 115);
+  camera.position.copy(new THREE.Vector3(0.12, 0.5, 1).normalize().multiplyScalar(dist)).add(controls.target);
+}
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+}
+resize(); frameCamera();
+addEventListener('resize', resize);
+
+// ---------------------------------------------------------------- interaction
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const tip = document.getElementById('tip'), tipN = document.getElementById('tip-n'), tipD = document.getElementById('tip-d');
+let pointer = null, hovered = null, down = null, idleUntil = 0;
+const ripples = [];
+
+function pick() {
+  if (!pointer) return null;
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(meshes, false)[0];
+  return hit ? cells[hit.object.userData.i] : null;
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  pointer = { x: e.clientX, y: e.clientY };
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+});
+renderer.domElement.addEventListener('pointerleave', () => { pointer = null; });
+renderer.domElement.addEventListener('pointerdown', e => {
+  down = { x: e.clientX, y: e.clientY };
+  pointer = { x: e.clientX, y: e.clientY };
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+  ray.setFromCamera(ndc, camera);
+  const c = pick();
+  const at = c ? { x: c.x, z: c.z } : ray.ray.intersectPlane(groundPlane, new THREE.Vector3());
+  if (at) ripples.push({ x: at.x, z: at.z, t0: performance.now() / 1000 });
+  if (touch && c) hovered = c;
+});
+controls.addEventListener('start', () => { idleUntil = Infinity; });
+controls.addEventListener('end', () => { idleUntil = performance.now() / 1000 + 5; });
+
+// ---------------------------------------------------------------- loop
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const easeOutBack = t => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2; };
+const clock = new THREE.Clock();
+const t0 = performance.now() / 1000;
+
+renderer.setAnimationLoop(() => {
+  const now = performance.now() / 1000, t = now - t0;
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (!touch) hovered = pick();
+  renderer.domElement.classList.toggle('hot', !!hovered);
+  controls.autoRotate = !calm && !hovered && now > idleUntil;
+  controls.update();
+
+  if (hovered && pointer) {
+    tipN.textContent = hovered.count ? `${hovered.count} contribution${hovered.count > 1 ? 's' : ''}` : 'no contributions';
+    tipD.textContent = fmtDay(hovered.date, true);
+    const left = Math.min(pointer.x + 16, innerWidth - tip.offsetWidth - 10);
+    tip.style.transform = `translate(${left}px, ${Math.max(10, pointer.y - tip.offsetHeight - 14)}px)`;
+    tip.style.opacity = 1;
+  } else tip.style.opacity = 0;
+
+  for (let i = ripples.length - 1; i >= 0; i--) if (now - ripples[i].t0 > 2.6) ripples.splice(i, 1);
+
+  // a slow pulse of light sweeping through the weeks
+  const cycle = 9, wavePos = calm ? -999 : ((t % cycle) / cycle) * (W + 24) - 12;
+
+  for (const c of cells) {
+    const grow = calm ? 1 : easeOutBack(clamp((t - c.delay) / 1.1, 0, 1));
+    c.hover += ((c === hovered ? 1 : 0) - c.hover) * Math.min(1, dt * 12);
+
+    let bump = 0;
+    for (const r of ripples) {
+      const age = now - r.t0, dist = Math.hypot(c.x - r.x, c.z - r.z);
+      bump += Math.exp(-((dist - age * 16) ** 2) / 3) * Math.max(0, 1 - age / 2.6);
+    }
+    const wave = Math.exp(-((c.w - wavePos) ** 2) / 5) * (c.active ? 0.8 : 0.1);
+
+    const s = 1 + c.hover * 0.16;
+    c.mesh.scale.set(s, Math.max(0.001, c.h * grow * (1 + c.hover * 0.12) + bump * 0.9), s);
+    c.mesh.position.y = c.hover * 0.5 + bump * 0.2;
+    c.mat.emissiveIntensity = c.emi + c.hover * 1.8 + bump * 1.2 + wave * 0.6;
+    c.mat.emissive.copy(c.base).lerp(FLASH, Math.min(1, c.hover * 0.65 + bump * 0.45 + wave * 0.25));
+  }
+
+  if (!calm) {
+    const p = moteGeo.attributes.position;
+    for (let i = 0; i < N; i++) {
+      let y = p.getY(i) + dt * (0.25 + (i % 7) * 0.05);
+      if (y > 14) y = 0;
+      p.setY(i, y);
+    }
+    p.needsUpdate = true;
+  }
+
+  composer.render();
+});
+</script>
+</body>
+</html>

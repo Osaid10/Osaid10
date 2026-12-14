@@ -175,13 +175,16 @@ Runs entirely on your own machine; nothing spoken leaves it.
 
 ### 🏙️ A year of commits, built as a city
 
+<a href="https://osaid10.github.io/Osaid10/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-light.svg" />
   <img width="100%" alt="Contribution calendar for the last 12 months, drawn as an isometric skyline" src="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-dark.svg" />
 </picture>
+</a>
 
-<sub>Every block is a day, and taller means busier. The city is rebuilt each night from the GitHub API by
+<sub>Every block is a day, and taller means busier. <b><a href="https://osaid10.github.io/Osaid10/">Click the city to explore it in 3D</a></b>:
+drag to orbit, hover a tower to light it up, click to send a shockwave through it. Rebuilt nightly from the GitHub API by
 [`scripts/render_skyline.py`](scripts/render_skyline.py).</sub>
 
 ---

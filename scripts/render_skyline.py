@@ -288,6 +288,19 @@ def main() -> int:
         print(f"calendar fetch failed, keeping existing skyline: {exc}", file=sys.stderr)
         return 1
 
+    root = Path(__file__).resolve().parent.parent
+    (root / "docs").mkdir(exist_ok=True)
+    # Same data for the interactive 3D page in docs/ (served by GitHub Pages).
+    (root / "docs" / "contributions.json").write_text(json.dumps({
+        "total": data["total"], "active": data["active"],
+        "longest": data["longest"], "current": data["current"],
+        "best": {"date": data["best"]["date"], "count": data["best"]["contributionCount"]},
+        "weeks": [[[d["date"], d["weekday"], d["contributionCount"],
+                    LEVEL.get(d["contributionLevel"], 0)] for d in w]
+                  for w in data["weeks"]],
+    }, separators=(",", ":")), encoding="utf-8")
+    print("wrote docs/contributions.json")
+
     print(f"total={data['total']} active={data['active']} "
           f"longest={data['longest']} current={data['current']} peak={data['peak']}")
     out = Path(__file__).resolve().parent.parent / "assets"

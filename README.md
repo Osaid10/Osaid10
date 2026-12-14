@@ -4,6 +4,7 @@
   <img width="100%" alt="Osaid Khan Afridi — AI/ML Engineer" src="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/header-dark.svg" />
 </picture>
 
+<a href="https://osaid10.github.io"><img src="https://img.shields.io/badge/Portfolio-osaid10.github.io-00E5FF?style=flat-square&logo=githubpages&logoColor=white" /></a>
 <a href="https://linkedin.com/in/osaid-khan-afridi"><img src="https://img.shields.io/badge/LinkedIn-osaid--khan--afridi-0A66C2?style=flat-square&logo=linkedin&logoColor=white" /></a>
 <a href="mailto:khanosaid22@gmail.com"><img src="https://img.shields.io/badge/Email-khanosaid22-EA4335?style=flat-square&logo=gmail&logoColor=white" /></a>
 <a href="https://github.com/Osaid10"><img src="https://img.shields.io/github/followers/Osaid10?style=flat-square&logo=github&label=Follow&color=181717" /></a>

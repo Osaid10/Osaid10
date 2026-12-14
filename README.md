@@ -173,13 +173,16 @@ Runs entirely on your own machine; nothing spoken leaves it.
 
 ---
 
-### 🐍 Watch the laziness eat my commits
+### 🏙️ A year of commits, built as a city
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Osaid10/Osaid10/output/github-snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Osaid10/Osaid10/output/github-snake.svg" />
-  <img width="100%" alt="snake eating my contribution graph" src="https://raw.githubusercontent.com/Osaid10/Osaid10/output/github-snake.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-light.svg" />
+  <img width="100%" alt="Contribution calendar for the last 12 months, drawn as an isometric skyline" src="https://raw.githubusercontent.com/Osaid10/Osaid10/main/assets/skyline-dark.svg" />
 </picture>
+
+<sub>Every block is a day, and taller means busier. The city is rebuilt each night from the GitHub API by
+[`scripts/render_skyline.py`](scripts/render_skyline.py).</sub>
 
 ---
 
